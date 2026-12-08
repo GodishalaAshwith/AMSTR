@@ -1,0 +1,44 @@
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#ffffff',
+    'primaryTextColor': '#000000',
+    'primaryBorderColor': '#000000',
+    'lineColor': '#000000',
+    'secondaryColor': '#f4f4f4',
+    'tertiaryColor': '#ffffff',
+    'fontSize': '20px',
+    'fontFamily': 'Arial, Helvetica, sans-serif'
+  }
+}}%%
+flowchart TD
+    %% ========================================================
+    %% FIGURE 4.2: MINIMAL WORKFLOW (Compact Single-Page Fit)
+    %% ========================================================
+
+    startNode(["Input Image"]) --> step1["1. Preprocessing"]
+    step1 --> step2["2. SE Stem Features"]
+    step2 --> step3{"3. Script Router"}
+
+    %% Parallel Branches
+    step3 -->|"Latin"| step4L["4a. Latin Adapters\n& 1D CTC Head"]
+    step3 -->|"Indic"| step4I["4b. Indic Adapters\n& 2D CTC Head"]
+
+    step4I --> step6{"5. Confidence\nC >= tau ?"}
+
+    %% Post-Processing
+    step6 -->|"Low"| step7["6. Async LLM Corrector"]
+
+    step4L -->|"Direct"| step8["7. Result Recording\n& Text Emission"]
+    step6 -->|"High"| step8
+    step7 --> step8
+
+    step8 --> endNode(["Final Text Output"])
+
+    %% Monochrome High-Contrast Styling
+    classDef default fill:#ffffff,stroke:#000000,stroke-width:2px,color:#000000;
+    classDef decision fill:#ffffff,stroke:#000000,stroke-width:2.5px,color:#000000;
+    classDef startEnd fill:#f4f4f4,stroke:#000000,stroke-width:2px,color:#000000;
+
+    class step3,step6 decision;
+    class startNode,endNode startEnd;

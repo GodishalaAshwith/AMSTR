@@ -139,3 +139,4 @@ Over the course of the project, four major engineering challenges were diagnosed
 2. **2D Positional Embeddings are Essential for Indic Text**: Linear sequence modeling fails when characters stack vertically; explicit 2D spatial coordinates allow self-attention heads to disambiguate conjunct layers.
 3. **Multi-Script Synergy Disproves Catastrophic Forgetting**: Training Latin alongside 12 Indic scripts with dynamic MoE routing didn't degrade Latin performance; it elevated Latin accuracy from **70.85% $\rightarrow$ 77.55%**, outperforming the monolingual baseline.
 4. **Production Efficiency Maintained**: Despite adding residual blocks, SE channel attention, and 2D positional embeddings, Tier 1 maintains **473+ FPS on Latin** and **517+ FPS on Indic**, suitable for real-time edge or server deployment.
+

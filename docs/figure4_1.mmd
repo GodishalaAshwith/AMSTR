@@ -1,0 +1,59 @@
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#ffffff',
+    'primaryTextColor': '#000000',
+    'primaryBorderColor': '#000000',
+    'lineColor': '#000000',
+    'secondaryColor': '#f4f4f4',
+    'tertiaryColor': '#ffffff',
+    'fontSize': '20px',
+    'fontFamily': 'Arial, Helvetica, sans-serif'
+  }
+}}%%
+flowchart TD
+    %% ========================================================
+    %% FIGURE 4.1: MINIMAL TEXT ARCHITECTURE (High Readability)
+    %% ========================================================
+
+    subgraph S1 ["1. Input & Routing"]
+        direction LR
+        img["Input Image"] --> stem["SE Residual Stem"]
+        stem --> router{"Script Router"}
+    end
+
+    subgraph S2 ["2. Adaptive Visual Backbone"]
+        backbone["Enhanced SVTRv2X Backbone\n(MoE + 2D Biases + PEFT)"]
+    end
+
+    stem --> backbone
+    router -.->|"Control"| backbone
+
+    subgraph S3 ["3. Decoding & Output"]
+        direction LR
+        
+        subgraph LP ["Latin Branch"]
+            direction TB
+            latHead["Latin CTC Head\n(1D Sequence)"] --> latOut["Latin Text"]
+        end
+
+        subgraph IP ["Indic Branch"]
+            direction TB
+            indHead["Indic CTC Head\n(2D Row Pooling)"] --> gate{"Confidence\nC < tau ?"}
+            gate -->|"No"| indOut["Indic Text"]
+            gate -->|"Yes"| llm["Async LLM\nCorrector"] --> indOut
+        end
+    end
+
+    router -->|"Latin"| latHead
+    router -->|"Indic"| indHead
+    backbone --> latHead
+    backbone --> indHead
+
+    %% Monochrome High-Contrast Styling
+    classDef default fill:#ffffff,stroke:#000000,stroke-width:2px,color:#000000;
+    classDef decision fill:#ffffff,stroke:#000000,stroke-width:2.5px,color:#000000;
+    classDef group fill:#f9f9f9,stroke:#000000,stroke-width:1.5px,stroke-dasharray: 4 2,color:#000000;
+
+    class router,gate decision;
+    class S1,S2,S3,LP,IP group;
