@@ -1,0 +1,45 @@
+{
+  "passed": true,
+  "training_updates": 12,
+  "full_training_run": false,
+  "checks": [
+    "full-size model forward/backward",
+    "all loss terms",
+    "weights updated",
+    "validation predictions",
+    "best/latest save",
+    "strict resume",
+    "exact resumed vs uninterrupted weights",
+    "resume mismatch rejected",
+    "split disjointness",
+    "benchmark duplicate quarantine from training",
+    "all 8 resize shapes",
+    "completion report",
+    "locked-model test evaluation",
+    "ZIP export"
+  ],
+  "date": "2026-12-09",
+  "python": "3.11.9 (main, Aug 14 2024, 04:18:20) [MSC v.1929 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "torch": "2.5.1+cpu",
+  "device": "CPU",
+  "runner_sha256": "42780dc99672ad6dc5069483b3a5ba5e21e4ea30e1bc679cf998d8ee47685c00",
+  "notebook_sha256": "62c086ecb5182c4e2893bacca17ecbf07abb3344af3b382ad51d11e2e8252b94",
+  "notebook_schema_valid": true,
+  "embedded_runner_matches": true,
+  "limitations": [
+    "No full training",
+    "No CUDA hardware test",
+    "Synthetic fixtures rather than full real datasets",
+    "Download and source-checkout calls mocked in pipeline integration test; dependencies installed for real"
+  ],
+  "additional_amp_retry_test": {
+    "passed": true,
+    "device": "CPU",
+    "model": "tiny fixture",
+    "optimizer_updates": 1,
+    "forced_overflows": 1,
+    "batchnorm_updates": 1
+  },
+  "fixture_vocabulary_symbols": 29
+}
