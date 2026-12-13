@@ -41,5 +41,6 @@
     "forced_overflows": 1,
     "batchnorm_updates": 1
   },
-  "fixture_vocabulary_symbols": 29
+  "fixture_vocabulary_symbols": 29,
+  "subsequent_change_note": "2026-12-13: mixed-precision forward-loss float32 retry and failed_batch diagnostics added; original full smoke hashes describe the prior version. Targeted retry tests rerun; full training not run."
 }

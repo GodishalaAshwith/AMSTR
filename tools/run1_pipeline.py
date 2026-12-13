@@ -430,17 +430,26 @@ def update_batch(model, loss_fn, optimizer, scaler, batch, device):
     import torch
     cpu_rng = torch.get_rng_state()
     cuda_rng = torch.cuda.get_rng_state_all() if device.type == 'cuda' else None
+    force_float32 = False
     for attempt in range(8):
         torch.set_rng_state(cpu_rng)
         if cuda_rng is not None: torch.cuda.set_rng_state_all(cuda_rng)
         # Forward updates BatchNorm buffers; restore them when retrying an overflowed batch.
         buffers = {n:b.clone() for n,b in model.named_buffers()}
         optimizer.zero_grad(set_to_none=True)
-        with torch.autocast(device_type=device.type,enabled=scaler.is_enabled()):
+        with torch.autocast(device_type=device.type,enabled=scaler.is_enabled() and not force_float32):
             pred = model(batch[0],data=batch[1:])
             losses = loss_fn(pred,batch)
         assert {'ctc_loss','gtc_loss','sdm_loss','moe_loss','loss'} <= losses.keys(), 'Expected training branches inactive.'
-        assert torch.isfinite(losses['loss']), 'Nonfinite loss.'
+        if not all(bool(torch.isfinite(v).all()) for v in losses.values()):
+            values = {k:float(v.detach()) for k,v in losses.items()}
+            with torch.no_grad():
+                for n,b in model.named_buffers(): b.copy_(buffers[n])
+            if scaler.is_enabled() and not force_float32:
+                print('Nonfinite mixed-precision loss; retrying identical batch in float32:', values, flush=True)
+                force_float32 = True
+                continue
+            raise RuntimeError(f'Nonfinite float32 loss components: {values}')
         scaler.scale(losses['loss']).backward()
         scaler.unscale_(optimizer)
         norm = torch.nn.utils.clip_grad_norm_(model.parameters(),5.0,error_if_nonfinite=False)
@@ -519,7 +528,13 @@ def train(cfg, samples, settings, out, frozen, stop_after=None):
             collated = default_collate([x[0] for x in items])
             # NumPy defaults to int32 on Windows; SMTR cross-entropy requires int64 targets.
             batch = [collated[0].to(device)] + [x.long().to(device) for x in collated[1:]]
-            losses,norm,retries = update_batch(model,loss_fn,optimizer,scaler,batch,device)
+            try:
+                losses,norm,retries = update_batch(model,loss_fn,optimizer,scaler,batch,device)
+            except (RuntimeError, AssertionError) as exc:
+                write_json(out/'failed_batch.json',dict(step=step+1,error=str(exc),device=str(device),amp=scaler.is_enabled(),
+                    image_shape=list(batch[0].shape),images_finite=bool(torch.isfinite(batch[0]).all()),
+                    samples=[dict(sample_id=r['sample_id'],reference=r['transcription'],ratio=r['ratio']) for _,r in items]))
+                raise
             scheduler.step()
             record = dict(step=step+1,lr=optimizer.param_groups[0]['lr'],gradient_norm=float(norm),amp_retries=retries,
                           **{k:float(v.detach()) for k,v in losses.items()})

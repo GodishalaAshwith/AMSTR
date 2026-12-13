@@ -38,3 +38,27 @@ assert retries == 1 and model.bn.num_batches_tracked.item() == 1
 assert all(s['step']==1 for s in optimizer.state.values())
 assert torch.isfinite(norm) and torch.isfinite(losses['loss'])
 print('PASS: forced AMP overflow retries once, restores BatchNorm, and performs one optimizer update.')
+
+# A nonfinite forward loss must retry in float32 before any optimizer/scaler step.
+model = TinyModel()
+optimizer = torch.optim.AdamW(model.parameters(),lr=.001)
+scaler = torch.amp.GradScaler('cpu')
+calls = []
+def nonfinite_once(pred, batch):
+    calls.append(torch.is_autocast_enabled('cpu'))
+    result = loss_fn(pred,batch)
+    if len(calls)==1: result['loss'] = pred * float('nan')
+    return result
+losses,norm,retries = update_batch(model,nonfinite_once,optimizer,scaler,batch,torch.device('cpu'))
+assert calls == [True,False] and retries == 1
+assert model.bn.num_batches_tracked.item() == 1
+assert all(s['step']==1 for s in optimizer.state.values())
+print('PASS: nonfinite forward retries the same batch in float32 with one BatchNorm/optimizer update.')
+
+def always_bad(pred,batch):
+    result=loss_fn(pred,batch); result['ctc_loss']=pred*float('inf'); return result
+try: update_batch(model,always_bad,optimizer,scaler,batch,torch.device('cpu'))
+except RuntimeError as exc:
+    assert 'Nonfinite float32 loss components' in str(exc) and 'ctc_loss' in str(exc)
+else: raise AssertionError('Persistent nonfinite component was accepted.')
+print('PASS: persistent float32 failure reports individual loss components.')
