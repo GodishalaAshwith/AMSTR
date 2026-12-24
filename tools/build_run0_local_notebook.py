@@ -119,7 +119,9 @@ def build():
     NVIDIA acceleration requires a working system driver. CPU execution is supported but slower;
     Apple/AMD machines use CPU in this version.
 
-    **Checkpoint:** set `CHECKPOINT_LOCAL` to your existing/synced `best.pth`, or set `CHECKPOINT_URL`
+    From the repository root or `Running`, the notebook detects `Running/checkpoints/run0/best.pth`
+    and stores downloads and results in `Running/amstr_run0_local`. For other layouts,
+    set `CHECKPOINT_LOCAL` to your existing/synced `best.pth`, or set `CHECKPOINT_URL`
     to a direct HTTPS download or accessible Google Drive file link. The notebook downloads URLs itself.
     Colab's private Drive mount is unavailable locally: a restricted Drive link cannot be downloaded
     anonymously. Use your Drive desktop mount for that file; no sharing change is required.
@@ -139,8 +141,10 @@ def build():
     from pathlib import Path
     import sys, os, json, subprocess, shutil, datetime, uuid
 
-    WORK = (Path.home() / 'amstr_run0_local').resolve()  # e.g. Path(r'D:/AMSTR_Run0')
-    CHECKPOINT_LOCAL = ''  # e.g. r'G:/My Drive/svtrv2x_checkpoints/mixed_latin_indic_tiny_run2_tier1/best.pth'
+    RUNNING = Path.cwd() / 'Running' if (Path.cwd() / 'Running').is_dir() else Path.cwd()
+    checkpoint = RUNNING / 'checkpoints' / 'run0' / 'best.pth'
+    WORK = ((RUNNING if checkpoint.is_file() else Path.home()) / 'amstr_run0_local').resolve()
+    CHECKPOINT_LOCAL = str(checkpoint) if checkpoint.is_file() else ''
     CHECKPOINT_URL = ''    # Direct HTTPS URL or accessible Google Drive file link.
     DEVICE = 'auto'        # 'auto', 'cuda', 'cpu'
     BATCH_SIZE = 16        # Reduce if GPU memory is limited.
