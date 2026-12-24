@@ -1,3 +1,5 @@
+**AMSTR multilingual recognition** · [Project context and current results](docs/AMSTR_Project_Context.md) · [Experiment and dataset plan for Runs 0–7](docs/AMSTR_Experiment_and_Dataset_Plan.md)
+
 <div align="center">
 
 <h1> OpenOCR: A general OCR system with accuracy and efficiency </h1>
